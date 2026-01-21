@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>MiMarca | Tienda Online</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet"
+          href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+</head>
+<body>
+
+<nav class="nav">
+    <a href="index.html" class="logo">Mi<span>Marca</span></a>
+
+    <input type="text" placeholder="Buscar productos...">
+
+    <div class="icons">
+        <a href="login.html"><i class="fa-regular fa-user"></i></a>
+        <i class="fa-solid fa-cart-shopping" onclick="toggleCart()"></i>
+    </div>
+</nav>
+
+<header class="hero">
+    <h1>Ofertas de la semana</h1>
+    <p>Envíos a todo Uruguay en 24hs</p>
+</header>
+
+<section class="categories">
+    <a href="categorias.html">👕 Ropa</a>
+    <a href="categorias.html">📱 Tecnología</a>
+    <a href="categorias.html">🔥 Ofertas</a>
+</section>
+
+<section class="grid">
+
+    <div class="card">
+        <img src="https://via.placeholder.com/300">
+        <h3>Smartphone S21</h3>
+        <p class="price">U$S 990</p>
+
+        <a href="producto.html" class="btn">Ver producto</a>
+        <button class="btn" onclick="addToCart('Smartphone S21', 990)">
+            Agregar al carrito
+        </button>
+    </div>
+
+</section>
+
+<div id="cart" class="cart">
+
+    <div class="cart-header">
+        <h3>🛒 Carrito</h3>
+        <button class="close-cart" onclick="toggleCart()">✕</button>
+    </div>
+
+    <div id="cartItems"></div>
+
+    <p>Total: U$S <span id="total">0</span></p>
+
+    <a href="checkout.html" class="btn">Finalizar compra</a>
+</div>
+
+
+<script src="js/app.js"></script>
+</body>
+</html>
