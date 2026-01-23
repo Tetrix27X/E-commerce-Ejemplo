@@ -1,0 +1,77 @@
+<?php
+include "config/db.php";
+include "includes/header.php";
+
+$carrito = $_SESSION['carrito'] ?? [];
+$total = 0;
+?>
+
+<main class="container" style="margin-top: 40px; min-height: 60vh;">
+    <h2 style="margin-bottom: 20px;"><i class="fas fa-shopping-cart"></i> Tu Carrito de Compras</h2>
+
+    <?php if (empty($carrito)): ?>
+        <div style="text-align: center; padding: 60px; background: white; border-radius: 12px; box-shadow: var(--shadow);">
+            <i class="fas fa-cart-arrow-down" style="font-size: 4rem; color: #eee; margin-bottom: 20px;"></i>
+            <p style="font-size: 1.2rem; color: var(--text-muted);">No hay productos en el carrito.</p>
+            <br>
+            <a href="index.php" class="btn" style="width: auto; padding: 10px 30px;">Ir a comprar</a>
+        </div>
+    <?php else: ?>
+        <div style="background: white; padding: 20px; border-radius: 12px; box-shadow: var(--shadow);">
+            <table style="width: 100%; border-collapse: collapse;">
+                <thead>
+                    <tr style="text-align: left; border-bottom: 2px solid #f8fafc;">
+                        <th style="padding: 15px;">Producto</th>
+                        <th style="padding: 15px;">Cantidad</th>
+                        <th style="padding: 15px;">Precio Unit.</th>
+                        <th style="padding: 15px;">Subtotal</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <?php foreach ($carrito as $id => $cantidad): 
+                        $stmt = $conn->prepare("SELECT * FROM productos WHERE id = ?");
+                        $stmt->bind_param("i", $id);
+                        $stmt->execute();
+                        $p = $stmt->get_result()->fetch_assoc();
+                        
+                        if (!$p) continue; // Por si un producto fue borrado de la DB
+
+                        $subtotal = $p['precio'] * $cantidad;
+                        $total += $subtotal;
+                    ?>
+                    <tr style="border-bottom: 1px solid #f1f5f9;">
+                        <td style="padding: 15px; font-weight: 600;"><?= htmlspecialchars($p['nombre']) ?></td>
+                        <td style="padding: 15px;"><?= $cantidad ?></td>
+                        <td style="padding: 15px;">U$S <?= number_format($p['precio'], 2) ?></td>
+                        <td style="padding: 15px; font-weight: 700; color: var(--primary);">U$S <?= number_format($subtotal, 2) ?></td>
+                    </tr>
+                    <?php endforeach; ?>
+                </tbody>
+            </table>
+
+            <div style="text-align: right; margin-top: 30px; padding-top: 20px; border-top: 2px solid #f8fafc;">
+                <h2 style="margin-bottom: 20px;">Total: <span style="color: var(--primary);">U$S <?= number_format($total, 2) ?></span></h2>
+                
+                <div style="display: flex; justify-content: flex-end; align-items: center; gap: 20px;">
+                    <a href="acciones.php?limpiar=true" style="color: #ef4444; text-decoration: none; font-weight: 600; font-size: 14px;">
+                        <i class="fas fa-trash-alt"></i> Vaciar carrito
+                    </a>
+                    <a href="checkout.php" class="btn" style="width: auto; padding: 12px 40px;">
+                        Finalizar Compra <i class="fas fa-arrow-right" style="margin-left: 10px;"></i>
+                    </a>
+                </div>
+            </div>
+        </div>
+    <?php endif; ?>
+</main>
+
+<footer style="margin-top: 50px; padding: 40px 0; background: white; border-top: 1px solid #e2e8f0; text-align: center;">
+    <p style="color: var(--text-muted); font-size: 14px;">
+        &copy; <?= date('Y') ?> TheWebDealer - Todos los derechos reservados.
+    </p>
+</footer>
+
+<script src="assets/js/app.js"></script>
+
+</body>
+</html>
