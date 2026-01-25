@@ -22,6 +22,17 @@ $resultado = $stmt->get_result();
     <?php if ($resultado->num_rows > 0): ?>
         <div class="orders-list">
             <?php while ($pedido = $resultado->fetch_assoc()): ?>
+                <?php 
+                    // 1. Obtenemos el estado real de la base de datos
+                    $estado_real = $pedido['estado'] ?? 'Procesando'; 
+                    
+                    // 2. Definimos colores dinámicos (Fondo y Texto) para que se vea igual que en el Admin
+                    $bg_color = '#fef9c3'; $text_color = '#854d0e'; // Procesando (Amarillo)
+                    if($estado_real == 'Enviado') { $bg_color = '#e0f2fe'; $text_color = '#0369a1'; } // Azul
+                    if($estado_real == 'Entregado') { $bg_color = '#dcfce7'; $text_color = '#166534'; } // Verde
+                    if($estado_real == 'Cancelado') { $bg_color = '#fee2e2'; $text_color = '#991b1b'; } // Rojo
+                ?>
+
                 <div class="product-card" style="display: flex; justify-content: space-between; align-items: center; padding: 25px; margin-bottom: 20px; flex-direction: row; background: white; border-radius: 12px; box-shadow: var(--shadow);">
                     <div>
                         <p style="font-size: 14px; color: var(--text-muted); margin-bottom: 8px;">
@@ -31,8 +42,8 @@ $resultado = $stmt->get_result();
                         <h3 style="margin: 5px 0; font-size: 1.2rem;">Total: <span style="color: var(--primary);">U$S <?= number_format($pedido['total'], 2) ?></span></h3>
                         
                         <div style="margin-top: 10px;">
-                            <span class="status-badge" style="background: #e0f2fe; color: #0369a1; padding: 4px 12px; border-radius: 20px; font-size: 11px; font-weight: 800; text-transform: uppercase;">
-                                <?= htmlspecialchars($pedido['estado'] ?? 'Procesado') ?>
+                            <span style="background: <?= $bg_color ?>; color: <?= $text_color ?>; padding: 6px 14px; border-radius: 20px; font-size: 11px; font-weight: 800; text-transform: uppercase; display: inline-block;">
+                                <?= htmlspecialchars($estado_real) ?>
                             </span>
                         </div>
                     </div>
@@ -59,6 +70,5 @@ $resultado = $stmt->get_result();
 </footer>
 
 <script src="assets/js/app.js"></script>
-
 </body>
 </html>

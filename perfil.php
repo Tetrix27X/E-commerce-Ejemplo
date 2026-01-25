@@ -75,7 +75,7 @@ $foto_actual = !empty($userData['foto_perfil']) ? $userData['foto_perfil'] : 'as
             </div>
 
             <div class="read-mode text-center">
-                <a href="auth/logout.php" class="text-danger font-bold">Cerrar Sesión</a>
+                <a href="logout.php" class="text-danger font-bold">Cerrar Sesión</a>
             </div>
         </form>
     </div>

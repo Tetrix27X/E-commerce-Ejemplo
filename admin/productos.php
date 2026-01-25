@@ -16,6 +16,8 @@ if (isset($_POST['btnGuardar'])) {
     $stock = $_POST['stock'];
     $cat_id = $_POST['categoria_id'];
     $desc = mysqli_real_escape_string($conn, $_POST['descripcion']);
+    $descuento = isset($_POST['descuento']) ? intval($_POST['descuento']) : 0;
+    $envio_gratis = isset($_POST['envio_gratis']) ? 1 : 0;
 
     // Config Cloudinary
     $cloudName = "dh5hw8gse"; 
@@ -33,9 +35,9 @@ if (isset($_POST['btnGuardar'])) {
     $url = $res['secure_url'] ?? '';
 
     if ($url) {
-        // CORRECCIÓN: Usamos 'imagen' en lugar de 'imagen_url'
-        $sql = "INSERT INTO productos (nombre, descripcion, precio, stock, imagen, categoria_id) 
-                VALUES ('$nombre', '$desc', '$precio', '$stock', '$url', '$cat_id')";
+        // AGREGADO: descuento y envio_gratis al INSERT
+        $sql = "INSERT INTO productos (nombre, descripcion, precio, stock, imagen, categoria_id, descuento, envio_gratis) 
+                VALUES ('$nombre', '$desc', '$precio', '$stock', '$url', '$cat_id', '$descuento', '$envio_gratis')";
         $conn->query($sql);
         header("Location: productos.php?res=ok"); exit;
     }
@@ -63,6 +65,8 @@ include "../includes/header.php";
     .modal-content { background: white; padding: 30px; border-radius: 20px; text-align: center; max-width: 400px; width: 90%; }
     .btn-confirm { background: #ef4444; color: white; padding: 12px 20px; border-radius: 10px; text-decoration: none; font-weight: 600; flex: 1; }
     .btn-cancel { background: #f1f5f9; color: #475569; padding: 12px 20px; border-radius: 10px; cursor: pointer; border: none; font-weight: 600; flex: 1; }
+    .btn-edit-icon { color: #2563eb; font-size: 18px; margin-right: 15px; text-decoration: none; transition: 0.2s; }
+    .btn-edit-icon:hover { color: #1d4ed8; }
 </style>
 
 <main class="container profile-main">
@@ -74,19 +78,31 @@ include "../includes/header.php";
 
         <form action="productos.php" method="POST" enctype="multipart/form-data" style="background: #f8fafc; padding: 25px; border-radius: 15px; margin-bottom: 30px; display: grid; grid-template-columns: 1fr 1fr; gap: 15px;">
             <div style="grid-column: span 2;">
-                <label class="profile-label">Imagen</label>
+                <label class="profile-label">Imagen del Producto</label>
                 <input type="file" name="imagen" required class="input-profile" style="background: white;">
             </div>
+            
             <input type="text" name="nombre" placeholder="Nombre del producto" required class="input-profile">
+            
             <select name="categoria_id" class="input-profile" required style="background: white;">
                 <option value="">Seleccionar Categoría</option>
                 <?php while($c = $categorias->fetch_assoc()): ?>
                     <option value="<?= $c['id'] ?>"><?= $c['nombre'] ?></option>
                 <?php endwhile; ?>
             </select>
-            <input type="number" step="0.01" name="precio" placeholder="Precio (U$S)" required class="input-profile">
-            <input type="number" name="stock" placeholder="Stock" required class="input-profile">
-            <textarea name="descripcion" placeholder="Breve descripción..." class="input-profile" style="grid-column: span 2; background: white;"></textarea>
+            
+            <input type="number" step="0.01" name="precio" placeholder="Precio Original (U$S)" required class="input-profile">
+            <input type="number" name="stock" placeholder="Stock Inicial" required class="input-profile">
+
+            <input type="number" name="descuento" placeholder="Descuento (%)" min="0" max="99" class="input-profile">
+            <div style="display: flex; align-items: center; background: white; padding: 0 15px; border-radius: 10px; border: 1px solid #e2e8f0;">
+                <label style="display: flex; align-items: center; gap: 10px; cursor: pointer; font-size: 14px; color: #475569;">
+                    <input type="checkbox" name="envio_gratis" value="1"> ¿Envío Gratis?
+                </label>
+            </div>
+
+            <textarea name="descripcion" placeholder="Breve descripción del producto..." class="input-profile" style="grid-column: span 2; background: white;"></textarea>
+            
             <button type="submit" name="btnGuardar" class="btn-primary" style="grid-column: span 2;">Publicar Producto</button>
         </form>
 
@@ -104,11 +120,19 @@ include "../includes/header.php";
                     <tr style="border-bottom: 1px solid #f8fafc;">
                         <td style="padding: 10px;"><img src="<?= $p['imagen'] ?>" style="width: 45px; height: 45px; object-fit: cover; border-radius: 8px;"></td>
                         <td style="padding: 10px;">
-                            <strong><?= $p['nombre'] ?></strong><br>
+                            <strong><?= $p['nombre'] ?></strong>
+                            <?php if($p['descuento'] > 0): ?>
+                                <span style="background: #fee2e2; color: #ef4444; font-size: 10px; padding: 2px 6px; border-radius: 4px; margin-left: 5px;">-<?= $p['descuento'] ?>%</span>
+                            <?php endif; ?><br>
                             <small style="color: #64748b;"><?= $p['cat_nombre'] ?? 'Sin categoría' ?></small>
                         </td>
-                        <td style="padding: 10px; text-align: right;">
-                            <button onclick="abrirModal(<?= $p['id'] ?>, '<?= addslashes($p['nombre']) ?>')" style="color: #ef4444; background:none; border:none; cursor:pointer;"><i class="fas fa-trash"></i></button>
+                        <td style="padding: 10px; text-align: right; display: flex; justify-content: flex-end; align-items: center;">
+                            <a href="edit_product.php?id=<?= $p['id'] ?>" class="btn-edit-icon" title="Editar Producto">
+                                <i class="fas fa-edit"></i>
+                            </a>
+                            <button onclick="abrirModal(<?= $p['id'] ?>, '<?= addslashes($p['nombre']) ?>')" style="color: #ef4444; background:none; border:none; cursor:pointer; font-size: 18px;" title="Eliminar Producto">
+                                <i class="fas fa-trash"></i>
+                            </button>
                         </td>
                     </tr>
                     <?php endwhile; ?>

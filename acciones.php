@@ -6,13 +6,18 @@ include "config/db.php";
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $id = intval($_POST['id']);
     $accion = $_POST['accion'];
+    $es_ajax = isset($_POST['ajax']);
 
     // --- BLOQUE DE SEGURIDAD ---
     if (!isset($_SESSION['user'])) {
+        if ($es_ajax) {
+            header('Content-Type: application/json');
+            echo json_encode(['status' => 'error', 'message' => 'login_required']);
+            exit;
+        }
         header("Location: auth/login.php?msg=debes_loguearte");
         exit;
     }
-    // ---------------------------
 
     if ($accion === 'agregar' || $accion === 'comprar_ahora') {
         // 1. Consultamos el stock real
@@ -26,8 +31,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $stock_disponible = $producto['stock'];
             $cantidad_en_carrito = isset($_SESSION['carrito'][$id]) ? $_SESSION['carrito'][$id] : 0;
 
+            // VALIDACIÓN ESTRICTA DE STOCK
             if ($stock_disponible > $cantidad_en_carrito) {
-                // 2. ACTUALIZAR SESIÓN
                 if (!isset($_SESSION['carrito'])) {
                     $_SESSION['carrito'] = [];
                 }
@@ -38,7 +43,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     $_SESSION['carrito'][$id] = 1;
                 }
 
-                // 3. ACTUALIZAR BASE DE DATOS (PERSISTENCIA)
+                // ACTUALIZAR BASE DE DATOS
                 $user_id = $_SESSION['user']['id'];
                 $nueva_cantidad = $_SESSION['carrito'][$id];
 
@@ -56,7 +61,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     $ins->execute();
                 }
 
-                // 4. REDIRECCIÓN INTELIGENTE
+                if ($es_ajax) {
+                    header('Content-Type: application/json');
+                    echo json_encode([
+                        'status' => 'success', 
+                        'total_items' => array_sum($_SESSION['carrito'])
+                    ]);
+                    exit;
+                }
+
                 if ($accion === 'comprar_ahora') {
                     header("Location: checkout.php");
                 } else {
@@ -65,7 +78,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 exit;
 
             } else {
-                // Si no hay stock suficiente
+                // ERROR: NO HAY STOCK
+                if ($es_ajax) {
+                    header('Content-Type: application/json');
+                    echo json_encode(['status' => 'error', 'message' => 'no_stock']);
+                    exit;
+                }
                 header("Location: " . $_SERVER['HTTP_REFERER'] . "?error=sin_stock");
                 exit;
             }
@@ -81,7 +99,6 @@ if (isset($_GET['limpiar'])) {
         $del->bind_param("i", $user_id);
         $del->execute();
     }
-    
     unset($_SESSION['carrito']);
     header("Location: carrito.php");
     exit;
