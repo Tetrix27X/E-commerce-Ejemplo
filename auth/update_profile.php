@@ -2,13 +2,11 @@
 session_start();
 include "../config/db.php";
 
-// Cargamos el autoloader de Composer
 require_once __DIR__ . '/../vendor/autoload.php';
 
 use Cloudinary\Configuration\Configuration;
 use Cloudinary\Api\Upload\UploadApi;
 
-// Configuración con tus llaves
 Configuration::instance([
     'cloud' => [
         'cloud_name' => 'dh5hw8gse', 
@@ -26,7 +24,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $direccion = trim($_POST['direccion']);
     $foto_url  = null;
 
-    // Procesar la foto con Cloudinary
     if (isset($_FILES['foto']) && $_FILES['foto']['error'] === 0) {
         try {
             $upload = new UploadApi();
@@ -36,9 +33,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 "overwrite" => true
             ]);
             $foto_url = $resultado['secure_url'];
+            
+            // --- EL TRUCO PARA EL HEADER ---
+            // Actualizamos la sesión con la nueva URL de Cloudinary inmediatamente
+            $_SESSION['user']['foto'] = $foto_url; 
+
         } catch (Exception $e) {
-            echo "Error de Cloudinary: " . $e->getMessage(); 
-    die();
             header("Location: ../perfil.php?error=upload");
             exit;
         }
@@ -46,6 +46,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     // Actualizar Base de Datos
     if ($foto_url) {
+        // Asegúrate de que la columna se llame foto_perfil en tu DB
         $stmt = $conn->prepare("UPDATE usuarios SET nombre=?, apellido=?, telefono=?, direccion=?, foto_perfil=? WHERE id=?");
         $stmt->bind_param("sssssi", $nombre, $apellido, $telefono, $direccion, $foto_url, $user_id);
     } else {
@@ -54,6 +55,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 
     if ($stmt->execute()) {
+        // También actualizamos el nombre en la sesión por si el usuario lo cambió
         $_SESSION['user']['nombre'] = $nombre;
         header("Location: ../perfil.php?success=1");
     } else {

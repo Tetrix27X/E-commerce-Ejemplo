@@ -1,9 +1,32 @@
 <?php
 include "config/db.php";
-include "includes/header.php";
+if (session_status() === PHP_SESSION_NONE) { session_start(); }
 
+// --- LÓGICA DE LIMPIEZA DE PRODUCTOS BORRADOS ---
+if (isset($_SESSION['carrito']) && !empty($_SESSION['carrito'])) {
+    $ids = array_keys($_SESSION['carrito']);
+    $ids_string = implode(',', $ids);
+
+    // Consultamos qué IDs de los que tiene el usuario REALMENTE existen
+    $query = $conn->query("SELECT id FROM productos WHERE id IN ($ids_string)");
+    $existentes = [];
+    while ($row = $query->fetch_assoc()) {
+        $existentes[] = $row['id'];
+    }
+
+    // Borramos de la sesión los que ya no están en la base de datos
+    foreach ($_SESSION['carrito'] as $id_en_carrito => $cantidad) {
+        if (!in_array($id_en_carrito, $existentes)) {
+            unset($_SESSION['carrito'][$id_en_carrito]);
+        }
+    }
+}
+
+// Actualizamos la variable local después de la limpieza
 $carrito = $_SESSION['carrito'] ?? [];
 $total = 0;
+
+include "includes/header.php";
 ?>
 
 <main class="container" style="margin-top: 40px; min-height: 60vh;">
@@ -12,7 +35,7 @@ $total = 0;
     <?php if (empty($carrito)): ?>
         <div style="text-align: center; padding: 60px; background: white; border-radius: 12px; box-shadow: var(--shadow);">
             <i class="fas fa-cart-arrow-down" style="font-size: 4rem; color: #eee; margin-bottom: 20px;"></i>
-            <p style="font-size: 1.2rem; color: var(--text-muted);">No hay productos en el carrito.</p>
+            <p style="font-size: 1.2rem; color: var(--text-muted);">El carrito está vacío (o los productos ya no están disponibles).</p>
             <br>
             <a href="index.php" class="btn" style="width: auto; padding: 10px 30px;">Ir a comprar</a>
         </div>
@@ -34,7 +57,8 @@ $total = 0;
                         $stmt->execute();
                         $p = $stmt->get_result()->fetch_assoc();
                         
-                        if (!$p) continue; // Por si un producto fue borrado de la DB
+                        // Doble verificación por seguridad
+                        if (!$p) continue; 
 
                         $subtotal = $p['precio'] * $cantidad;
                         $total += $subtotal;
@@ -56,9 +80,12 @@ $total = 0;
                     <a href="acciones.php?limpiar=true" style="color: #ef4444; text-decoration: none; font-weight: 600; font-size: 14px;">
                         <i class="fas fa-trash-alt"></i> Vaciar carrito
                     </a>
-                    <a href="checkout.php" class="btn" style="width: auto; padding: 12px 40px;">
-                        Finalizar Compra <i class="fas fa-arrow-right" style="margin-left: 10px;"></i>
-                    </a>
+                    
+                    <?php if ($total > 0): ?>
+                        <a href="checkout.php" class="btn" style="width: auto; padding: 12px 40px;">
+                            Finalizar Compra <i class="fas fa-arrow-right" style="margin-left: 10px;"></i>
+                        </a>
+                    <?php endif; ?>
                 </div>
             </div>
         </div>
@@ -72,6 +99,5 @@ $total = 0;
 </footer>
 
 <script src="assets/js/app.js"></script>
-
 </body>
 </html>

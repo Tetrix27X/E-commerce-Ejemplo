@@ -31,7 +31,7 @@ $p = $resultado->fetch_assoc();
         </div>
 
         <div class="product-purchase-box">
-            <span class="status-label">Nuevo  |  +100 vendidos</span>
+            
             <h1><?= htmlspecialchars($p['nombre']) ?></h1>
             
             <div class="price-section">

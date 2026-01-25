@@ -13,7 +13,8 @@ $stmt->bind_param("i", $user_id);
 $stmt->execute();
 $userData = $stmt->get_result()->fetch_assoc();
 
-$foto_actual = !empty($userData['foto_perfil']) ? $userData['foto_perfil'] : 'https://res.cloudinary.com/demo/image/upload/v1312461204/sample.jpg';
+// Por esto (usando la variable que ya tienes de la sesión o la DB):
+$foto_actual = !empty($userData['foto_perfil']) ? $userData['foto_perfil'] : 'assets\img\User.png';
 ?>
 
 <main class="container profile-main">

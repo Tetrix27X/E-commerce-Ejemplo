@@ -5,8 +5,8 @@ if (session_status() === PHP_SESSION_NONE) {
 
 include "../config/db.php";
 
-// SEGURIDAD: Solo admin
-if (!isset($_SESSION['user']) || $_SESSION['user']['rol'] !== 'admin') {
+// SEGURIDAD: Solo admin (usando el fix del operador ?? que vimos)
+if (!isset($_SESSION['user']) || ($_SESSION['user']['rol'] ?? '') !== 'admin') {
     header("Location: ../index.php");
     exit;
 }
@@ -20,16 +20,18 @@ if (isset($_POST['btnAgregar'])) {
         $sql = "INSERT INTO categorias (nombre) VALUES ('$nombre')";
         if ($conn->query($sql)) {
             header("Location: categorias.php?res=Agregada");
+            exit;
         }
     }
 }
 
-// 2. Eliminar Categoría
-if (isset($_GET['eliminar'])) {
-    $id = $_GET['eliminar'];
+// 2. Eliminar Categoría (Modificado para recibir confirmación)
+if (isset($_GET['confirmar_eliminar'])) {
+    $id = intval($_GET['confirmar_eliminar']);
     $sql = "DELETE FROM categorias WHERE id = $id";
     if ($conn->query($sql)) {
         header("Location: categorias.php?res=Eliminada");
+        exit;
     }
 }
 
@@ -39,6 +41,28 @@ $resultado = $conn->query($query);
 
 include "../includes/header.php"; 
 ?>
+
+<style>
+    .modal-overlay {
+        position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+        background: rgba(15, 23, 42, 0.7); /* Azul oscuro traslúcido */
+        backdrop-filter: blur(4px); /* Efecto de desenfoque */
+        display: none; align-items: center; justify-content: center; z-index: 9999;
+        animation: fadeIn 0.3s ease;
+    }
+    .modal-content {
+        background: white; padding: 30px; border-radius: 20px; text-align: center;
+        max-width: 420px; width: 90%; box-shadow: 0 20px 25px -5px rgba(0,0,0,0.1);
+    }
+    .modal-icon {
+        font-size: 50px; color: #ef4444; margin-bottom: 15px;
+    }
+    .modal-buttons { display: flex; gap: 12px; justify-content: center; margin-top: 25px; }
+    .btn-confirm { background: #ef4444; color: white; padding: 12px 20px; border-radius: 10px; text-decoration: none; font-weight: 600; flex: 1; }
+    .btn-cancel { background: #f1f5f9; color: #475569; padding: 12px 20px; border-radius: 10px; cursor: pointer; border: none; font-weight: 600; flex: 1; }
+    
+    @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+</style>
 
 <main class="container profile-main">
     <div class="profile-card">
@@ -79,11 +103,10 @@ include "../includes/header.php";
                             <td style="padding: 15px 10px; font-size: 14px; color: #64748b;">#<?= $row['id'] ?></td>
                             <td style="padding: 15px 10px; font-weight: 600; color: #1e293b;"><?= $row['nombre'] ?></td>
                             <td style="padding: 15px 10px; text-align: right;">
-                                <a href="categorias.php?eliminar=<?= $row['id'] ?>" 
-                                   onclick="return confirm('¿Eliminar esta categoría? Los productos asociados podrían quedar huérfanos.')"
-                                   style="color: #ef4444; text-decoration: none; font-weight: 700; font-size: 13px;">
+                                <button onclick="abrirModal(<?= $row['id'] ?>, '<?= addslashes($row['nombre']) ?>')" 
+                                        style="color: #ef4444; background: none; border: none; cursor: pointer; font-weight: 700; font-size: 13px;">
                                     <i class="fas fa-trash"></i> Borrar
-                                </a>
+                                </button>
                             </td>
                         </tr>
                         <?php endwhile; ?>
@@ -91,14 +114,48 @@ include "../includes/header.php";
                 </table>
             </div>
         </div>
-
     </div>
 </main>
+
+<div id="modalEliminar" class="modal-overlay">
+    <div class="modal-content">
+        <div class="modal-icon"><i class="fas fa-exclamation-circle"></i></div>
+        <h3 style="color: #1e293b; margin-bottom: 10px;">¿Eliminar categoría?</h3>
+        <p style="color: #64748b; font-size: 14px;">Estás por borrar <strong id="nombreCatModal"></strong>. <br>Los productos asociados podrían quedar sin categoría.</p>
+        
+        <div class="modal-buttons">
+            <button class="btn-cancel" onclick="cerrarModal()">Cancelar</button>
+            <a id="linkConfirmar" href="#" class="btn-confirm">Eliminar</a>
+        </div>
+    </div>
+</div>
+
+<script>
+    function abrirModal(id, nombre) {
+        document.getElementById('nombreCatModal').innerText = nombre;
+        document.getElementById('linkConfirmar').href = 'categorias.php?confirmar_eliminar=' + id;
+        document.getElementById('modalEliminar').style.display = 'flex';
+    }
+
+    function cerrarModal() {
+        document.getElementById('modalEliminar').style.display = 'none';
+    }
+
+    // Cerrar si hacen clic fuera del cuadro blanco
+    window.onclick = function(event) {
+        let modal = document.getElementById('modalEliminar');
+        if (event.target == modal) {
+            cerrarModal();
+        }
+    }
+</script>
+
 <footer style="margin-top: 50px; padding: 40px 0; background: white; border-top: 1px solid #e2e8f0; text-align: center;">
     <p style="color: var(--text-muted); font-size: 14px;">
         &copy; <?= date('Y') ?> TheWebDealer - Todos los derechos reservados.
     </p>
 </footer>
-<?php 
-// Nota: No incluimos footer si no existe
-?>
+
+<script src="../assets/js/app.js"></script>
+</body>
+</html>
